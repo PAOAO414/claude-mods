@@ -118,6 +118,53 @@ export const register: Register = on => {
     const ctxTokens =
       s.contextTokens !== undefined && s.contextWindow ? ` (${kTokens(s.contextTokens)}/${kTokens(s.contextWindow)})` : ''
 
+    // 桌面版：表格式多行，每欄固定寬度，標籤／長條／百分比／說明各自對齊
+    if (e.surface === 'desktop') {
+      const COL = { label: 9, bar: 12, pct: 8 }
+      const row = (key: string, label: string, fraction: number, pct: string, color: string | undefined, detail: string) => (
+        <Box key={key} flexDirection="row">
+          <Box width={COL.label}>
+            <Text dimColor>{label}</Text>
+          </Box>
+          <Box width={COL.bar}>
+            <Text color={color} dimColor={!color}>
+              {bar(fraction)}
+            </Text>
+          </Box>
+          <Box width={COL.pct} justifyContent="flex-end" paddingRight={2}>
+            <Text color={color} dimColor={!color}>
+              {pct}
+            </Text>
+          </Box>
+          <Box flexGrow={1}>
+            <Text dimColor>{detail}</Text>
+          </Box>
+        </Box>
+      )
+
+      return (
+        <Box flexDirection="column">
+          {s.limits.map((l: Limit) => {
+            const remaining = Math.max(0, Math.round((100 - l.percentUsed) * 10) / 10)
+            return row(
+              l.kind,
+              `${NAMES[l.kind] ?? l.kind} 剩`,
+              remaining,
+              `${remaining.toFixed(1)}%`,
+              remainingColor(remaining),
+              untilReset(l.resetsAt, now).replace(/^ \((.*)\)$/, '$1'),
+            )
+          })}
+          {s.limits.length === 0 ? <Text dimColor>（非訂閱帳號，無限額資料）</Text> : null}
+          {ctx !== undefined ? row('ctx', 'Context', ctx, `${Math.round(ctx)}%`, usedColor(ctx), ctxTokens.replace(/^ \((.*)\)$/, '$1')) : null}
+          <Box flexDirection="row" justifyContent="space-between" alignItems="center">
+            <Text dimColor>{s.usd !== undefined ? `花費 $${s.usd.toFixed(2)}` : ''}</Text>
+            <Button key="hide" label="隱藏" onPress={() => update($, isHidden, () => true)} />
+          </Box>
+        </Box>
+      )
+    }
+
     return (
       <Box flexDirection="row" flexWrap="wrap" columnGap={2}>
         {s.limits.map((l: Limit) => {
