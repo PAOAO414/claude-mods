@@ -161,10 +161,10 @@ a{color:var(--green)}
       <ol>
         <li><b>3+3 郵遞區號檔</b>：欄位為郵遞區號（6 碼）、縣市、鄉鎮市區、路名、投遞範圍。</li>
         <li><b>3+2 郵遞區號檔</b>（舊制 5 碼，選用）：欄位同上。</li>
-        <li><b>中英對照檔</b>（路街、村里、縣市鄉鎮）：一欄中文一欄英文即可，用來取代下方的推測拼音。</li>
+        <li><b>中英對照檔</b>（選用）：已內建中華郵政 113/01 版「路街中英對照」與「村里文字巷中英對照」，有新版時再載入即可覆蓋。</li>
       </ol>
       <p class="note">檔案都可從<a href="https://www.post.gov.tw/" target="_blank" rel="noopener">中華郵政全球資訊網</a>的「郵遞區號」下載區，或<a href="https://data.gov.tw/" target="_blank" rel="noopener">政府資料開放平臺</a>搜尋「郵遞區號」「中英對照」取得。系統依欄位名稱與內容自動辨識檔案種類。</p>
-      <p class="note">資料只存在這台裝置的瀏覽器（IndexedDB），不會上傳。3 碼區號與縣市、鄉鎮英文名稱已內建；沒有中英對照檔時，路名以漢語拼音推測並標示「推測」。</p>
+      <p class="note">資料只存在這台裝置的瀏覽器（IndexedDB），不會上傳。3 碼區號、縣市鄉鎮英文名稱（已與官方 6.1 對照檔核對）及路街、村里英譯已內建；對照檔查不到的名稱才以漢語拼音推測並標示「推測」。</p>
       <button class="btn" id="clr" type="button">清除已載入資料</button>
     </div>
   </div>
@@ -185,7 +185,7 @@ const CITY=[
 ["臺中市","Taichung City","400中區Central Dist.|401東區East Dist.|402南區South Dist.|403西區West Dist.|404北區North Dist.|406北屯區Beitun Dist.|407西屯區Xitun Dist.|408南屯區Nantun Dist.|411太平區Taiping Dist.|412大里區Dali Dist.|413霧峰區Wufeng Dist.|414烏日區Wuri Dist.|420豐原區Fengyuan Dist.|421后里區Houli Dist.|422石岡區Shigang Dist.|423東勢區Dongshi Dist.|424和平區Heping Dist.|426新社區Xinshe Dist.|427潭子區Tanzi Dist.|428大雅區Daya Dist.|429神岡區Shengang Dist.|432大肚區Dadu Dist.|433沙鹿區Shalu Dist.|434龍井區Longjing Dist.|435梧棲區Wuqi Dist.|436清水區Qingshui Dist.|437大甲區Dajia Dist.|438外埔區Waipu Dist.|439大安區Da’an Dist."],
 ["彰化縣","Changhua County","500彰化市Changhua City|502芬園鄉Fenyuan Township|503花壇鄉Huatan Township|504秀水鄉Xiushui Township|505鹿港鎮Lukang Township|506福興鄉Fuxing Township|507線西鄉Xianxi Township|508和美鎮Hemei Township|509伸港鄉Shengang Township|510員林市Yuanlin City|511社頭鄉Shetou Township|512永靖鄉Yongjing Township|513埔心鄉Puxin Township|514溪湖鎮Xihu Township|515大村鄉Dacun Township|516埔鹽鄉Puyan Township|520田中鎮Tianzhong Township|521北斗鎮Beidou Township|522田尾鄉Tianwei Township|523埤頭鄉Pitou Township|524溪州鄉Xizhou Township|525竹塘鄉Zhutang Township|526二林鎮Erlin Township|527大城鄉Dacheng Township|528芳苑鄉Fangyuan Township|530二水鄉Ershui Township"],
 ["南投縣","Nantou County","540南投市Nantou City|541中寮鄉Zhongliao Township|542草屯鎮Caotun Township|544國姓鄉Guoxing Township|545埔里鎮Puli Township|546仁愛鄉Ren’ai Township|551名間鄉Mingjian Township|552集集鎮Jiji Township|553水里鄉Shuili Township|555魚池鄉Yuchi Township|556信義鄉Xinyi Township|557竹山鎮Zhushan Township|558鹿谷鄉Lugu Township"],
-["雲林縣","Yunlin County","630斗南鎮Dounan Township|631大埤鄉Dapi Township|632虎尾鎮Huwei Township|633土庫鎮Tuku Township|634褒忠鄉Baozhong Township|635東勢鄉Dongshi Township|636臺西鄉Taixi Township|637崙背鄉Lunbei Township|638麥寮鄉Mailiao Township|640斗六市Douliu City|643林內鄉Linnei Township|646古坑鄉Gukeng Township|647莿桐鄉Citong Township|648西螺鎮Xiluo Township|649二崙鄉Erlun Township|651北港鎮Beigang Township|652水林鄉Shuilin Township|653口湖鄉Kouhu Township|654四湖鄉Sihu Township|655元長鄉Yuanchang Township"],
+["雲林縣","Yunlin County","630斗南鎮Dounan Township|631大埤鄉Dapi Township|632虎尾鎮Huwei Township|633土庫鎮Tuku Township|634褒忠鄉Baozhong Township|635東勢鄉Dongshi Township|636臺西鄉Taixi Township|637崙背鄉Lunbei Township|638麥寮鄉Mailiao Township|640斗六市Douliu City|643林內鄉Linnei Township|646古坑鄉Gukeng Township|647莿桐鄉Citong Township|648西螺鎮Xiluo Township|649二崙鄉Erlun Township|651北港鎮Beigang Township|652水林鄉Shuilin Township|653口湖鄉Kouhu Township|654四湖鄉Sihu Township|655元長鄉Yuanzhang Township"],
 ["嘉義市","Chiayi City","600東區East Dist.|600西區West Dist."],
 ["嘉義縣","Chiayi County","602番路鄉Fanlu Township|603梅山鄉Meishan Township|604竹崎鄉Zhuqi Township|605阿里山鄉Alishan Township|606中埔鄉Zhongpu Township|607大埔鄉Dapu Township|608水上鄉Shuishang Township|611鹿草鄉Lucao Township|612太保市Taibao City|613朴子市Puzi City|614東石鄉Dongshi Township|615六腳鄉Liujiao Township|616新港鄉Xingang Township|621民雄鄉Minxiong Township|622大林鎮Dalin Township|623溪口鄉Xikou Township|624義竹鄉Yizhu Township|625布袋鎮Budai Township"],
 ["臺南市","Tainan City","700中西區West Central Dist.|701東區East Dist.|702南區South Dist.|704北區North Dist.|708安平區Anping Dist.|709安南區Annan Dist.|710永康區Yongkang Dist.|711歸仁區Guiren Dist.|712新化區Xinhua Dist.|713左鎮區Zuozhen Dist.|714玉井區Yujing Dist.|715楠西區Nanxi Dist.|716南化區Nanhua Dist.|717仁德區Rende Dist.|718關廟區Guanmiao Dist.|719龍崎區Longqi Dist.|720官田區Guantian Dist.|721麻豆區Madou Dist.|722佳里區Jiali Dist.|723西港區Xigang Dist.|724七股區Qigu Dist.|725將軍區Jiangjun Dist.|726學甲區Xuejia Dist.|727北門區Beimen Dist.|730新營區Xinying Dist.|731後壁區Houbi Dist.|732白河區Baihe Dist.|733東山區Dongshan Dist.|734六甲區Liujia Dist.|735下營區Xiaying Dist.|736柳營區Liuying Dist.|737鹽水區Yanshui Dist.|741善化區Shanhua Dist.|742大內區Danei Dist.|743山上區Shanshang Dist.|744新市區Xinshi Dist.|745安定區Anding Dist."],
@@ -358,7 +358,7 @@ function run(input){
   const zh=[a.city,a.area,a.vil,a.nbr!=null?a.nbr+'鄰':'',a.road,a.lane!=null?a.lane+'巷':'',a.alley!=null?a.alley+'弄':'',a.no!=null?a.no+(a.sub?'之'+a.sub:'')+'號':'',a.floor!=null?(a.floor<0?'B'+(-a.floor):a.floor)+'樓'+(a.fsub?'之'+a.fsub:''):'',a.room!=null?a.room+'室':''].filter(Boolean).join('');
   $('o-addr').textContent=zh||'—';
   const e=english(a,zip);lastEn=e.text;$('o-en').textContent=e.text;$('o-en1').textContent=e.text;
-  $('o-enn').innerHTML=e.guess?'<span class="tag w">推測</span> 部分名稱以漢語拼音推測，正式英譯以中華郵政中英對照為準，載入對照檔後會自動更新。':(D.dict.size?'英譯依已載入的中英對照檔。':'縣市、鄉鎮名稱依內建對照。');
+  $('o-enn').innerHTML=e.guess?'<span class="tag w">推測</span> 部分名稱以漢語拼音推測，正式英譯以中華郵政中英對照為準，載入對照檔後會自動更新。':(D.dict.size?'英譯依中華郵政中英對照檔。':'縣市、鄉鎮名稱依內建對照。');
   const P=[['縣市',a.city],['鄉鎮市區',a.area],['村里',a.vil],['鄰',a.nbr],['路街段',a.road?a.road+(a.indexed?' <span class="tag">在郵遞區號檔中</span>':''):''],['巷',a.lane],['弄',a.alley],['號',a.no!=null?a.no+(a.sub?'之'+a.sub:''):''],['樓',a.floor!=null?(a.floor<0?'地下'+(-a.floor):a.floor)+(a.fsub?'之'+a.fsub:''):''],['室',a.room],['未辨識',a.rest]];
   $('o-parts').innerHTML=P.filter(x=>x[1]!=null&&x[1]!=='').map(([k,v])=>`<dt>${k}</dt><dd>${k==='路街段'?v.replace(/^[^<]+/,m=>esc(m)):esc(v)}</dd>`).join('');
   const msg=[];
@@ -416,7 +416,7 @@ async function tables(file){const name=file.name.toLowerCase();const buf=await f
   if(/\.json$/.test(name)||/^\s*[\[{]/.test(text)){let j=JSON.parse(text);if(!Array.isArray(j))j=Object.values(j).find(Array.isArray)||[];if(j.length&&!Array.isArray(j[0])){const h=Object.keys(j[0]);return[[h,...j.map(o=>h.map(k=>o[k]??''))]]}return[j]}
   return[csv(text)]}
 const HK={zip:/郵遞區號|郵遞|zip|zipcode|postcode/i,city:/縣市|city|county/i,area:/鄉鎮|市區|行政區|area|dist|town/i,road:/路名|路街|街路|road|street/i,scope:/投遞範圍|範圍|scope|range/i};
-const isCJK=s=>/[\u3400-\u9fff]/.test(s),isLat=s=>/^[\x20-\x7e’‘\u2019]+$/.test(s)&&/[A-Za-z]/.test(s);
+const isCJK=s=>/[\u3400-\u9fff]/.test(s),isLat=s=>(s=half(s),true)&&/^[\x20-\x7e’‘\u2019]+$/.test(s)&&/[A-Za-z]/.test(s);
 function classify(t){
   t=t.filter(r=>r&&r.some(x=>String(x).trim()!==''));if(t.length<2)return null;
   const h=t[0].map(x=>String(x).trim());const idx={};
@@ -438,7 +438,7 @@ function classify(t){
   const K=[...Array(n).keys()].map(kind);const pairs=[];
   for(let i=0;i<n;i++)if(K[i]==='c'){const j=K.findIndex((k,x)=>x>i&&k==='l');if(j>0&&!K.slice(i+1,j).includes('c'))pairs.push([i,j])}
   if(!pairs.length)return null;const rows=[];
-  for(const r of t)for(const [i,j] of pairs){const zh=String(r[i]??'').trim(),en=String(r[j]??'').trim();if(isCJK(zh)&&isLat(en))rows.push([zh,en])}
+  for(const r of t)for(const [i,j] of pairs){const zh=String(r[i]??'').trim(),en=half(r[j]).trim();if(isCJK(zh)&&isLat(en))rows.push([zh,en])}
   return rows.length?{kind:'dict',rows}:null}
 const KN={z6:'3+3 郵遞區號',z5:'3+2 郵遞區號',dict:'中英對照'};
 async function addFiles(fs){
@@ -459,11 +459,13 @@ dr.ondrop=e=>{e.preventDefault();dr.classList.remove('over');if(e.dataTransfer.f
 
 /* IndexedDB */
 const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('zipcode-tool',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-async function save(){try{const db=await idb();await new Promise((ok,no)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(D.sets,'sets');tx.oncomplete=ok;tx.onerror=()=>no(tx.error)})}catch(e){$('lmsg').textContent='（此瀏覽器無法保存資料，重新整理後需再載入一次）'}}
+async function save(){try{const db=await idb();await new Promise((ok,no)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(D.sets.filter(s=>!s.builtin),'sets');tx.oncomplete=ok;tx.onerror=()=>no(tx.error)})}catch(e){$('lmsg').textContent='（此瀏覽器無法保存資料，重新整理後需再載入一次）'}}
 async function load(){try{const db=await idb();D.sets=await new Promise(ok=>{const r=db.transaction('kv').objectStore('kv').get('sets');r.onsuccess=()=>ok(r.result||[]);r.onerror=()=>ok([])})}catch(e){D.sets=[]}}
 /* 隨頁面發布的資料檔（data/manifest.json，選用） */
-async function bundled(){try{const r=await fetch('data/manifest.json');if(!r.ok)return;const list=await r.json();const fs=[];for(const n of list){const b=await fetch('data/'+n);if(b.ok)fs.push(new File([await b.blob()],n))}
-  if(fs.length&&!D.sets.length)await addFiles(fs)}catch(e){}}
+async function bundled(){try{const r=await fetch('data/manifest.json');if(!r.ok)return;const list=await r.json();let add=0;
+  for(const n of list){const nm='內建：'+n;if(D.sets.some(s=>s.file===nm))continue;const b=await fetch('data/'+n);if(!b.ok)continue;
+    const c=classify(csv(decode(await b.arrayBuffer())));if(c){D.sets.push({file:nm,kind:c.kind,rows:c.rows,builtin:true});add++}}
+  if(add){rebuild();renderFiles();fillCity();rerun()}}catch(e){}}
 
 const rerun=()=>{if(!$('fb').classList.contains('hid'))$('fb').requestSubmit();else run($('qa').value)};
 window.ZT={parseScope,matchRule,parseAddr,lookup,english,run,D,rebuild,classify,csv,norm};
