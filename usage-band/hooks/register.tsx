@@ -9,6 +9,10 @@ const isHidden = atom({ plugin: 'usage-band', key: 'isHidden' } as const, false)
 // 每個指標已提醒過的等級（0 / 80 / 90，以「已用 %」計）
 const warned = atom({ plugin: 'usage-band', key: 'warned' } as const, {})
 
+// Context 上限：Claude Code 雲端工作階段的自動壓縮視窗為 40 萬 tokens，
+// 引擎回報的 window 是模型本身的上限（1M），這裡取兩者較小者作為顯示與計算的分母
+const CONTEXT_CAP = 400_000
+
 const NAMES: Record<string, string> = {
   five_hour: '5小時',
   seven_day: '7天',
@@ -16,11 +20,18 @@ const NAMES: Record<string, string> = {
 }
 
 function toSnapshot(context: SessionContextUsage, rateLimits: SessionRateLimit[], cost?: SessionCost): Snapshot {
+  const window = context.window > 0 ? Math.min(context.window, CONTEXT_CAP) : CONTEXT_CAP
+  const percent =
+    context.tokens !== undefined
+      ? Math.min(100, Math.round((context.tokens / window) * 100))
+      : context.percent !== undefined && context.window > 0
+        ? Math.min(100, Math.round((context.percent * context.window) / window))
+        : undefined
   return {
     limits: rateLimits.map(l => ({ kind: l.kind, percentUsed: l.percentUsed, resetsAt: l.resetsAt })),
-    contextPercent: context.percent,
+    contextPercent: percent,
     contextTokens: context.tokens,
-    contextWindow: context.window,
+    contextWindow: window,
     usd: cost?.usd,
   }
 }

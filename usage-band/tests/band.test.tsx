@@ -95,6 +95,23 @@ test('舊版存下的資料會被丟棄，不會壞掉', async ($, on) => {
   await ui.unmount()
 })
 
+test('context 以 40 萬為上限計算，不用模型的 1M', async ($, on) => {
+  on('session.measure', (_, e) => ({ changed: e.changed }))
+  on('clock.now', () => ({ value: 0 }))
+  await $.session.measure({
+    context: { tokens: 143000, window: 1000000, percent: 14 },
+    rateLimits: [],
+    changed: ['context'],
+  })
+  const desk = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect((await desk.find({ type: 'Text', text: /^36%$/ })) != null).toBe(true)
+  expect((await desk.find({ type: 'Text', text: /^143k\/400k$/ })) != null).toBe(true)
+  await desk.unmount()
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /Context 已用 .* 36% \(143k\/400k\)/ })) != null).toBe(true)
+  await ui.unmount()
+})
+
 test('換模型或壓縮後，不等回應結束就更新 context 上限', async ($, on) => {
   on('session.measure', (_, e) => ({ changed: e.changed }))
   on('clock.now', () => ({ value: 0 }))
@@ -112,11 +129,11 @@ test('換模型或壓縮後，不等回應結束就更新 context 上限', async
     changed: ['context', 'rateLimits'],
   })
 
-  // 用 /model 換成 1M context 後送出下一則訊息
+  // 用 /model 換成 1M context 後送出下一則訊息（顯示上限仍以 40 萬為頂）
   await $.turn.start({ text: 'hi', turnId: 't1' } as never)
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
-    expect((await ui.find({ type: 'Text', text: /上限 1M，下次回應後更新/ })) != null).toBe(true)
+    expect((await ui.find({ type: 'Text', text: /上限 400k，下次回應後更新/ })) != null).toBe(true)
     expect((await ui.find({ type: 'Text', text: /200k/ })) == null).toBe(true)
     await ui.unmount()
   }
@@ -125,6 +142,6 @@ test('換模型或壓縮後，不等回應結束就更新 context 上限', async
   live = { tokens: 120000, window: 1_000_000, percent: 12 }
   await $.session.compact({ trigger: 'manual', messages: summary } as never)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /Context 已用 .* 12% \(120k\/1M\)/ })) != null).toBe(true)
+  expect((await ui.find({ type: 'Text', text: /Context 已用 .* 30% \(120k\/400k\)/ })) != null).toBe(true)
   await ui.unmount()
 })
