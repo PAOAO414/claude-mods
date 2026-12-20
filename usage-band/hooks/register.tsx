@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register, SessionContextUsage, SessionCost, SessionRateLimit } from 'claude-code'
+import type { EngineInterface, Register, SessionContextUsage, SessionCost, SessionRateLimit, SessionUsage } from 'claude-code'
 
 import type { Limit, Snapshot } from '../types'
 
@@ -8,10 +8,9 @@ const snapshot = atom({ plugin: 'usage-band', key: 'snapshot' } as const, null, 
 const isHidden = atom({ plugin: 'usage-band', key: 'isHidden' } as const, false)
 // 每個指標已提醒過的等級（0 / 80 / 90，以「已用 %」計）
 const warned = atom({ plugin: 'usage-band', key: 'warned' } as const, {})
-
-// Context 上限：Claude Code 雲端工作階段的自動壓縮視窗為 40 萬 tokens，
-// 引擎回報的 window 是模型本身的上限（1M），這裡取兩者較小者作為顯示與計算的分母
-const CONTEXT_CAP = 400_000
+// 實際 context 上限（與 /context 相同的視窗）：可能小於模型本身的上限，
+// 例如實驗或設定把自動壓縮視窗設為 40 萬，而模型是 1M
+const contextLimit = atom({ plugin: 'usage-band', key: 'contextLimit' } as const, null)
 
 const NAMES: Record<string, string> = {
   five_hour: '5小時',
@@ -19,10 +18,16 @@ const NAMES: Record<string, string> = {
   spend_limit: '額度',
 }
 
-function toSnapshot(context: SessionContextUsage, rateLimits: SessionRateLimit[], cost?: SessionCost): Snapshot {
-  const window = context.window > 0 ? Math.min(context.window, CONTEXT_CAP) : CONTEXT_CAP
+function toSnapshot(
+  context: SessionContextUsage,
+  rateLimits: SessionRateLimit[],
+  cost: SessionCost | undefined,
+  limit: number | null,
+): Snapshot {
+  // 有讀到實際上限就用它（取與模型上限較小者），否則退回模型上限
+  const window = limit && limit > 0 ? (context.window > 0 ? Math.min(context.window, limit) : limit) : context.window
   const percent =
-    context.tokens !== undefined
+    context.tokens !== undefined && window > 0
       ? Math.min(100, Math.round((context.tokens / window) * 100))
       : context.percent !== undefined && context.window > 0
         ? Math.min(100, Math.round((context.percent * context.window) / window))
@@ -31,7 +36,7 @@ function toSnapshot(context: SessionContextUsage, rateLimits: SessionRateLimit[]
     limits: rateLimits.map(l => ({ kind: l.kind, percentUsed: l.percentUsed, resetsAt: l.resetsAt })),
     contextPercent: percent,
     contextTokens: context.tokens,
-    contextWindow: window,
+    contextWindow: window > 0 ? window : undefined,
     usd: cost?.usd,
   }
 }
@@ -77,8 +82,21 @@ function kTokens(n: number): string {
 // 重新讀取目前用量：/compact、/clear、/resume、換模型（context 上限改變）後，
 // 不必等下一輪回應結束（session.measure）才更新
 async function refresh($: EngineInterface) {
-  const u = await $.session.usage()
-  await remember($, toSnapshot(u.context, u.rateLimits, u.cost))
+  const { usage, limit } = await measure($)
+  await remember($, toSnapshot(usage.context, usage.rateLimits, usage.cost, limit))
+}
+
+// 讀用量，並以 summary breakdown（本機估算、不打 API）取得實際 context 上限
+async function measure($: EngineInterface): Promise<{ usage: SessionUsage; limit: number | null }> {
+  try {
+    const usage = await $.session.usage({ breakdown: 'summary' })
+    const raw = usage.context.breakdown?.rawMaxTokens
+    const limit = typeof raw === 'number' && raw > 0 ? raw : null
+    if (limit !== null) await update($, contextLimit, () => limit)
+    return { usage, limit: limit ?? (await read($, contextLimit)) }
+  } catch {
+    return { usage: await $.session.usage(), limit: await read($, contextLimit) }
+  }
 }
 
 // 每個指標跨過 已用 80%、90% 時各提醒一次；回落後可再次提醒
@@ -105,13 +123,13 @@ async function remember($: EngineInterface, s: Snapshot) {
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'usage-band', description: '顯示／隱藏輸入框上方的用量列' })
-    const u = await $.session.usage()
-    await update($, snapshot, () => toSnapshot(u.context, u.rateLimits, u.cost))
+    const { usage, limit } = await measure($)
+    await update($, snapshot, () => toSnapshot(usage.context, usage.rateLimits, usage.cost, limit))
     return next(e)
   })
 
   on('session.measure', async ($, e, next) => {
-    await remember($, toSnapshot(e.context, e.rateLimits, e.cost))
+    await remember($, toSnapshot(e.context, e.rateLimits, e.cost, await read($, contextLimit)))
     return next(e)
   })
 

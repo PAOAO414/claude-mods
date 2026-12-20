@@ -13,6 +13,7 @@ declare module 'claude-code' {
       snapshot: Shaped<Snapshot | null>
       isHidden: boolean
       warned: Record<string, number>
+      contextLimit: number | null
     }
   }
 }
