@@ -43,6 +43,7 @@ function untilReset(iso: string | undefined, now: number): string {
   return ` (${m}m 後重置)`
 }
 
+// 百分比一律取整數顯示
 // 限額以「剩餘 %」上色
 function remainingColor(remaining: number): string {
   if (remaining <= 10) return 'error'
@@ -74,7 +75,7 @@ async function remember($: EngineInterface, s: Snapshot) {
     if (used === undefined) continue
     const level = used >= 90 ? 90 : used >= 80 ? 80 : 0
     if (level > (seen[key] ?? 0)) {
-      const shown = key === 'context' ? Math.round(used) : Math.max(0, Math.round((100 - used) * 10) / 10)
+      const shown = key === 'context' ? Math.round(used) : Math.max(0, Math.round(100 - used))
       $.ui.toast(`用量提醒：${label} ${shown}%`)
     }
     levels[key] = level
@@ -145,12 +146,12 @@ export const register: Register = on => {
       return (
         <Box flexDirection="column">
           {s.limits.map((l: Limit) => {
-            const remaining = Math.max(0, Math.round((100 - l.percentUsed) * 10) / 10)
+            const remaining = Math.max(0, Math.round(100 - l.percentUsed))
             return row(
               l.kind,
               `${NAMES[l.kind] ?? l.kind} 剩`,
               remaining,
-              `${remaining.toFixed(1)}%`,
+              `${remaining}%`,
               remainingColor(remaining),
               untilReset(l.resetsAt, now).replace(/^ \((.*)\)$/, '$1'),
             )
@@ -168,7 +169,7 @@ export const register: Register = on => {
     return (
       <Box flexDirection="row" flexWrap="wrap" columnGap={2}>
         {s.limits.map((l: Limit) => {
-          const remaining = Math.max(0, Math.round((100 - l.percentUsed) * 10) / 10)
+          const remaining = Math.max(0, Math.round(100 - l.percentUsed))
           return (
             <Text key={l.kind}>
               <Text dimColor>{NAMES[l.kind] ?? l.kind} 剩 </Text>

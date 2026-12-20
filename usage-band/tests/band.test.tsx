@@ -35,15 +35,17 @@ test('畫出剩餘用量、context、花費，並在跨過門檻時提醒一次'
 
   // 桌面版：表格式，每個數值在自己的欄位
   const desk = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  for (const text of [/^5小時 剩$/, /^72\.5%$/, /^7天 剩$/, /^15\.0%$/, /^Context$/, /^38%$/, /^76k\/200k$/, /^花費 \$1\.23$/]) {
+  for (const text of [/^5小時 剩$/, /^73%$/, /^7天 剩$/, /^15%$/, /^Context$/, /^38%$/, /^76k\/200k$/, /^花費 \$1\.23$/]) {
     expect((await desk.find({ type: 'Text', text })) != null).toBe(true)
   }
+  expect((await desk.find({ type: 'Text', text: /\d\.\d%/ })) == null).toBe(true)
   await desk.unmount()
 
   for (const surface of ['mobile', 'terminal', 'vscode'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
-    expect((await ui.find({ type: 'Text', text: /72\.5%/ })) != null).toBe(true)
+    expect((await ui.find({ type: 'Text', text: /73%/ })) != null).toBe(true)
     expect((await ui.find({ type: 'Text', text: /15%/ })) != null).toBe(true)
+    expect((await ui.find({ type: 'Text', text: /\d\.\d%/ })) == null).toBe(true)
     expect((await ui.find({ type: 'Text', text: /Context 已用 .* 38% \(76k\/200k\)/ })) != null).toBe(true)
     expect((await ui.find({ type: 'Text', text: /花費 \$1\.23/ })) != null).toBe(true)
     await ui.unmount()
