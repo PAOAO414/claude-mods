@@ -1,4 +1,5 @@
 import { expect, test } from 'claude-code/testing'
+import type { SessionMessage } from 'claude-code'
 
 const BAND = {
   plugin: 'usage-band',
@@ -91,5 +92,39 @@ test('舊版存下的資料會被丟棄，不會壞掉', async ($, on) => {
   on('clock.now', () => ({ value: 0 }))
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect((await ui.find({ type: 'Text', text: /等待第一次回應/ })) != null).toBe(true)
+  await ui.unmount()
+})
+
+test('換模型或壓縮後，不等回應結束就更新 context 上限', async ($, on) => {
+  on('session.measure', (_, e) => ({ changed: e.changed }))
+  on('clock.now', () => ({ value: 0 }))
+  let live = { window: 1_000_000 } as { tokens?: number; window: number; percent?: number }
+  on('session.usage', () => ({
+    value: { startedAt: 0, context: live, rateLimits: [{ kind: 'five_hour', percentUsed: 10 }] },
+  }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  const summary: SessionMessage[] = [{ role: 'user', text: '摘要', toolUses: [] }]
+  on('session.compact', () => ({ messages: summary }))
+
+  await $.session.measure({
+    context: { tokens: 76000, window: 200000, percent: 38 },
+    rateLimits: [{ kind: 'five_hour', percentUsed: 10 }],
+    changed: ['context', 'rateLimits'],
+  })
+
+  // 用 /model 換成 1M context 後送出下一則訊息
+  await $.turn.start({ text: 'hi', turnId: 't1' } as never)
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount({ ...BAND, surface })
+    expect((await ui.find({ type: 'Text', text: /上限 1M，下次回應後更新/ })) != null).toBe(true)
+    expect((await ui.find({ type: 'Text', text: /200k/ })) == null).toBe(true)
+    await ui.unmount()
+  }
+
+  // /compact 之後
+  live = { tokens: 120000, window: 1_000_000, percent: 12 }
+  await $.session.compact({ trigger: 'manual', messages: summary } as never)
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /Context 已用 .* 12% \(120k\/1M\)/ })) != null).toBe(true)
   await ui.unmount()
 })

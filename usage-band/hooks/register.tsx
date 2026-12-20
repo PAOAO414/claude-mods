@@ -59,7 +59,15 @@ function usedColor(used: number): string | undefined {
 }
 
 function kTokens(n: number): string {
+  if (n >= 1_000_000) return `${Number((n / 1_000_000).toFixed(1))}M`
   return n >= 1000 ? `${Math.round(n / 1000)}k` : `${n}`
+}
+
+// 重新讀取目前用量：/compact、/clear、/resume、換模型（context 上限改變）後，
+// 不必等下一輪回應結束（session.measure）才更新
+async function refresh($: EngineInterface) {
+  const u = await $.session.usage()
+  await remember($, toSnapshot(u.context, u.rateLimits, u.cost))
 }
 
 // 每個指標跨過 已用 80%、90% 時各提醒一次；回落後可再次提醒
@@ -96,6 +104,28 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // 壓縮後 context 用量下降
+  on('session.compact', async ($, e, next) => {
+    if (e.agentId !== undefined) return next(e)
+    const r = await next(e)
+    await refresh($)
+    return r
+  })
+
+  // /clear、/resume、/branch、/rewind：換成另一段對話
+  on('session.load', async ($, e, next) => {
+    const r = await next(e)
+    await refresh($)
+    return r
+  })
+
+  // 每輪開始時（例如剛用 /model 換了 context 上限）先更新一次
+  on('turn.start', async ($, e, next) => {
+    if (e.agentId !== undefined) return next(e)
+    await refresh($)
+    return next(e)
+  })
+
   on('command.run', { command: 'usage-band' }, async $ => {
     const hidden = await update($, isHidden, h => !h)
     return { text: hidden ? '用量列已隱藏，再輸入 /usage-band 可顯示。' : '用量列已顯示。' }
@@ -107,7 +137,7 @@ export const register: Register = on => {
     const { Box, Button, Text } = $.ui.resolve(e)
     const now = await $.clock.now()
 
-    if (!s || (s.limits.length === 0 && s.contextPercent === undefined)) {
+    if (!s || (s.limits.length === 0 && s.contextPercent === undefined && !s.contextWindow)) {
       return (
         <Box>
           <Text dimColor>剩餘用量：等待第一次回應後顯示…</Text>
@@ -118,6 +148,8 @@ export const register: Register = on => {
     const ctx = s.contextPercent
     const ctxTokens =
       s.contextTokens !== undefined && s.contextWindow ? ` (${kTokens(s.contextTokens)}/${kTokens(s.contextWindow)})` : ''
+    // 已知上限、但還沒有新的用量（剛壓縮／換對話／換模型）
+    const ctxPending = ctx === undefined && s.contextWindow ? `上限 ${kTokens(s.contextWindow)}，下次回應後更新` : undefined
 
     // 桌面版：表格式多行，每欄固定寬度，標籤／長條／百分比／說明各自對齊
     if (e.surface === 'desktop') {
@@ -157,7 +189,7 @@ export const register: Register = on => {
             )
           })}
           {s.limits.length === 0 ? <Text dimColor>（非訂閱帳號，無限額資料）</Text> : null}
-          {ctx !== undefined ? row('ctx', 'Context', ctx, `${Math.round(ctx)}%`, usedColor(ctx), ctxTokens.replace(/^ \((.*)\)$/, '$1')) : null}
+          {ctx !== undefined ? row('ctx', 'Context', ctx, `${Math.round(ctx)}%`, usedColor(ctx), ctxTokens.replace(/^ \((.*)\)$/, '$1')) : ctxPending ? row('ctx', 'Context', 0, '—', undefined, ctxPending) : null}
           <Box flexDirection="row" justifyContent="space-between" alignItems="center">
             <Text dimColor>{s.usd !== undefined ? `花費 $${s.usd.toFixed(2)}` : ''}</Text>
             <Button key="hide" label="隱藏" onPress={() => update($, isHidden, () => true)} />
@@ -184,6 +216,10 @@ export const register: Register = on => {
         {ctx !== undefined ? (
           <Text key="ctx" color={usedColor(ctx)} dimColor={!usedColor(ctx)}>
             Context 已用 {bar(ctx, 6)} {Math.round(ctx)}%{ctxTokens}
+          </Text>
+        ) : ctxPending ? (
+          <Text key="ctx" dimColor>
+            Context {ctxPending}
           </Text>
         ) : null}
         {s.usd !== undefined ? (
