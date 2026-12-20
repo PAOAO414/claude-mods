@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郵遞區號與英文地址查詢</title>
+<meta name="claude:search" content="臺灣郵遞區號查詢工具：輸入中文地址或逐層選擇縣市、鄉鎮市區與路名，查出 3 碼、3+2 與 3+3 郵遞區號，並轉成中華郵政格式的英文地址。查詢結果畫成一張信封，紅色格子裡寫著郵遞區號。3+2 與 3+3 需載入官方下載的郵遞區號檔，資料只存在瀏覽器裡。也可稱為 zip code lookup、地址英譯、郵遞區號簿。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1a14);--ink:light-dark(#14201a,#e9efe9);--mute:light-dark(#56635b,#9fb0a5);
+--green:light-dark(#0a6b3b,#0d5a33);--green2:light-dark(#e3f0e8,#16271d);--red:light-dark(#c8102e,#ff5a6e);
+--paper:light-dark(#fbfaf5,#1a2a20);--line:light-dark(#d5ddd7,#2c3f33);--card:light-dark(#ffffff,#132119);--warn:light-dark(#8a5a00,#f0c15a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header.band{background:var(--green);color:#fff;padding-bottom:clamp(28px,4vw,48px)}
+h1{font:900 clamp(30px,4.6vw,48px)/1.08 "Noto Sans TC",sans-serif;margin:0 0 8px}
+header p{margin:0 0 20px;max-width:62ch;color:#d9ecdf}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{background:transparent;color:#fff;border:1px solid #ffffff66;border-radius:999px;padding:8px 18px;font:500 15px "Noto Sans TC";min-height:44px;cursor:pointer}
+.tabs button[aria-selected=true]{background:#fff;color:var(--green);border-color:#fff}
+.q{display:flex;gap:8px;flex-wrap:wrap}
+.q input{flex:1 1 320px;font:500 18px "Noto Sans TC";padding:12px 16px;border-radius:10px;border:0;min-height:52px;color:#14201a;background:#fff}
+button.go{background:var(--red);color:#fff;border:0;border-radius:10px;padding:0 26px;font:700 17px "Noto Sans TC";min-height:52px;cursor:pointer}
+:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.pick label{display:flex;flex-direction:column;font-size:13px;color:#d9ecdf;gap:4px}
+.pick label.w2{grid-column:span 2}
+.pick input,.pick select{font:16px "Noto Sans TC";padding:10px 12px;border-radius:8px;border:0;min-height:46px;color:#14201a;background:#fff}
+.hid{display:none!important}
+main .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:820px){main .grid{grid-template-columns:minmax(0,1fr)}}
+.env{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:22px 24px 28px;position:relative;box-shadow:0 14px 30px -18px #0005;aspect-ratio:auto}
+.env::before{content:"";position:absolute;inset:8px;border:2px dashed transparent;border-image:repeating-linear-gradient(45deg,var(--red) 0 10px,transparent 10px 20px,#1f4ea8 20px 30px,transparent 30px 40px) 2;pointer-events:none;opacity:.55}
+.boxes{display:flex;gap:6px;margin:8px 0 18px}
+.boxes span{width:clamp(34px,6vw,46px);height:clamp(44px,7.4vw,56px);border:2px solid var(--red);display:grid;place-items:center;font:700 clamp(24px,4vw,32px) "Outfit",sans-serif;color:var(--ink);background:var(--card)}
+.boxes span.dim{color:var(--line)}
+.boxes i{width:10px}
+.stamp{position:absolute;top:22px;right:24px;width:64px;height:76px;border:2px dotted var(--green);display:grid;place-items:center;color:var(--green);font:700 13px "Noto Sans TC";text-align:center;line-height:1.2;background:var(--green2)}
+.addr{font:500 clamp(19px,2.4vw,24px)/1.45 "Noto Sans TC";margin:0 0 6px;padding-right:80px;overflow-wrap:anywhere}
+.eaddr{font:500 17px/1.5 "Outfit","Noto Sans TC",sans-serif;color:var(--mute);margin:0;overflow-wrap:anywhere}
+.codes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.codes div{border-top:3px solid var(--line);padding-top:8px}
+.codes div.on{border-color:var(--red)}
+.codes b{display:block;font:700 clamp(26px,3.4vw,36px)/1.1 "Outfit",sans-serif}
+.codes small{color:var(--mute);font-size:13px}
+h2{font:700 22px/1.2 "Noto Sans TC";margin:0 0 12px}
+h3{font:700 17px "Noto Sans TC";margin:18px 0 6px}
+.en{background:var(--green2);border-radius:10px;padding:14px 16px}
+.en p{margin:0 0 10px;font:500 17px/1.5 "Outfit","Noto Sans TC";overflow-wrap:anywhere}
+.btn{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:500 15px "Noto Sans TC";min-height:44px;cursor:pointer}
+.btn.pri{background:var(--green);color:#fff;border-color:var(--green)}
+.note{font-size:14px;color:var(--mute)}
+.warn{color:var(--warn);font-size:14px}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;background:var(--green2);color:var(--green);margin-left:6px}
+.tag.w{background:transparent;border:1px solid var(--warn);color:var(--warn)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mute);font-size:14px}
+tr.hit td{background:var(--green2);font-weight:700}
+.scroll{overflow-x:auto;max-height:360px;overflow-y:auto}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0}
+dt{color:var(--mute);font-size:14px}dd{margin:0}
+section.data{background:var(--green2)}
+.drop{border:2px dashed var(--green);border-radius:12px;padding:22px;text-align:center;background:var(--card);cursor:pointer}
+.drop.over{background:var(--green2)}
+.drop input{display:none}
+.files{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+.files li{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}
+ol{padding-left:1.3em;margin:6px 0}
+a{color:var(--green)}
+:root[data-theme=dark] a,:root:not([data-theme]) a{color:light-dark(var(--green),#7fd3a2)}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;background:var(--green);width:0}
+@media(prefers-reduced-motion:no-preference){.prog i{transition:width .2s}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.stamp{display:none}.addr{padding-right:0}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="in">
+  <h1>郵遞區號與英文地址查詢</h1>
+  <p>輸入中文地址，查 3 碼、3+2、3+3 郵遞區號，並轉成中華郵政格式英文地址。3+2 與 3+3 需先在下方載入官方郵遞區號檔。</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-a" aria-selected="true">輸入完整地址</button>
+    <button role="tab" id="tab-b" aria-selected="false">逐層選擇</button>
+  </div>
+  <form class="q" id="fa">
+    <input id="qa" autocomplete="off" aria-label="中文地址" placeholder="例：臺北市信義區市府路1號" value="臺北市信義區市府路1號">
+    <button class="go" type="submit">查詢</button>
+  </form>
+  <form id="fb" class="hid">
+    <div class="pick">
+      <label>縣市<select id="b-city"></select></label>
+      <label>鄉鎮市區<select id="b-area"></select></label>
+      <label class="w2">村里（選填）<input id="b-vil" placeholder="例：西村里"></label>
+      <label class="w2">路街名（可選或自行輸入）<input id="b-road" list="roads" placeholder="例：市府路、基隆路4段"></label>
+      <label>巷<input id="b-lane" inputmode="numeric"></label>
+      <label>弄<input id="b-aly" inputmode="numeric"></label>
+      <label>號<input id="b-no" inputmode="numeric"></label>
+      <label>之（附號）<input id="b-sub" inputmode="numeric"></label>
+      <label>樓（地下填 B1）<input id="b-fl"></label>
+      <label>樓之<input id="b-fls" inputmode="numeric"></label>
+    </div>
+    <datalist id="roads"></datalist>
+    <div class="q" style="margin-top:10px"><button class="go" type="submit">查詢</button></div>
+  </form>
+</div></header>
+
+<main class="band"><div class="in grid">
+  <div>
+    <div class="env" id="env">
+      <div class="stamp">郵票<br>黏貼處</div>
+      <div class="boxes" id="boxes" aria-label="郵遞區號"></div>
+      <p class="addr" id="o-addr">—</p>
+      <p class="eaddr" id="o-en1"></p>
+    </div>
+    <h3>解析結果</h3>
+    <dl id="o-parts"></dl>
+  </div>
+  <div>
+    <div class="codes">
+      <div id="c3"><small>3 碼</small><b>—</b></div>
+      <div id="c5"><small>3+2</small><b>—</b></div>
+      <div id="c6"><small>3+3</small><b>—</b></div>
+    </div>
+    <p class="note" id="o-msg"></p>
+    <div class="en">
+      <h2>英文地址</h2>
+      <p id="o-en"></p>
+      <button class="btn pri" id="cp" type="button">複製英文地址</button>
+      <span class="note" id="cpm"></span>
+      <p class="note" id="o-enn" style="margin:10px 0 0"></p>
+    </div>
+    <h3 id="rh">此路段的投遞範圍</h3>
+    <div class="scroll"><table class="stack" id="rt"><thead><tr><th>投遞範圍</th><th>3+3</th><th>3+2</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div></main>
+
+<section class="band data" id="data"><div class="in">
+  <h2>官方資料檔</h2>
+  <div class="cols">
+    <div>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="選擇或拖放資料檔">
+        <strong>拖放或點此選擇檔案</strong><br>
+        <span class="note">可一次選多個：CSV、XLS／XLSX、XML、JSON。編碼 UTF-8 或 Big5 都可以。</span>
+        <input type="file" id="file" multiple accept=".csv,.txt,.xls,.xlsx,.xml,.json">
+      </div>
+      <div class="prog hid" id="prog"><i></i></div>
+      <p class="note" id="lmsg"></p>
+      <ul class="files" id="files"></ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">要載入哪些檔</h3>
+      <ol>
+        <li><b>3+3 郵遞區號檔</b>：欄位為郵遞區號（6 碼）、縣市、鄉鎮市區、路名、投遞範圍。</li>
+        <li><b>3+2 郵遞區號檔</b>（舊制 5 碼，選用）：欄位同上。</li>
+        <li><b>中英對照檔</b>（路街、村里、縣市鄉鎮）：一欄中文一欄英文即可，用來取代下方的推測拼音。</li>
+      </ol>
+      <p class="note">檔案都可從<a href="https://www.post.gov.tw/" target="_blank" rel="noopener">中華郵政全球資訊網</a>的「郵遞區號」下載區，或<a href="https://data.gov.tw/" target="_blank" rel="noopener">政府資料開放平臺</a>搜尋「郵遞區號」「中英對照」取得。系統依欄位名稱與內容自動辨識檔案種類。</p>
+      <p class="note">資料只存在這台裝置的瀏覽器（IndexedDB），不會上傳。3 碼區號與縣市、鄉鎮英文名稱已內建；沒有中英對照檔時，路名以漢語拼音推測並標示「推測」。</p>
+      <button class="btn" id="clr" type="button">清除已載入資料</button>
+    </div>
+  </div>
+</div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js"></script>
+<script>
+{
+/* ---------- 內建：縣市、鄉鎮市區、3 碼區號、英文名 ---------- */
+const CITY=[
+["臺北市","Taipei City","100中正區Zhongzheng Dist.|103大同區Datong Dist.|104中山區Zhongshan Dist.|105松山區Songshan Dist.|106大安區Da’an Dist.|108萬華區Wanhua Dist.|110信義區Xinyi Dist.|111士林區Shilin Dist.|112北投區Beitou Dist.|114內湖區Neihu Dist.|115南港區Nangang Dist.|116文山區Wenshan Dist."],
+["新北市","New Taipei City","207萬里區Wanli Dist.|208金山區Jinshan Dist.|220板橋區Banqiao Dist.|221汐止區Xizhi Dist.|222深坑區Shenkeng Dist.|223石碇區Shiding Dist.|224瑞芳區Ruifang Dist.|226平溪區Pingxi Dist.|227雙溪區Shuangxi Dist.|228貢寮區Gongliao Dist.|231新店區Xindian Dist.|232坪林區Pinglin Dist.|233烏來區Wulai Dist.|234永和區Yonghe Dist.|235中和區Zhonghe Dist.|236土城區Tucheng Dist.|237三峽區Sanxia Dist.|238樹林區Shulin Dist.|239鶯歌區Yingge Dist.|241三重區Sanchong Dist.|242新莊區Xinzhuang Dist.|243泰山區Taishan Dist.|244林口區Linkou Dist.|247蘆洲區Luzhou Dist.|248五股區Wugu Dist.|249八里區Bali Dist.|251淡水區Tamsui Dist.|252三芝區Sanzhi Dist.|253石門區Shimen Dist."],
+["基隆市","Keelung City","200仁愛區Ren’ai Dist.|201信義區Xinyi Dist.|202中正區Zhongzheng Dist.|203中山區Zhongshan Dist.|204安樂區Anle Dist.|205暖暖區Nuannuan Dist.|206七堵區Qidu Dist."],
+["桃園市","Taoyuan City","320中壢區Zhongli Dist.|324平鎮區Pingzhen Dist.|325龍潭區Longtan Dist.|326楊梅區Yangmei Dist.|327新屋區Xinwu Dist.|328觀音區Guanyin Dist.|330桃園區Taoyuan Dist.|333龜山區Guishan Dist.|334八德區Bade Dist.|335大溪區Daxi Dist.|336復興區Fuxing Dist.|337大園區Dayuan Dist.|338蘆竹區Luzhu Dist."],
+["新竹市","Hsinchu City","300東區East Dist.|300北區North Dist.|300香山區Xiangshan Dist."],
+["新竹縣","Hsinchu County","302竹北市Zhubei City|303湖口鄉Hukou Township|304新豐鄉Xinfeng Township|305新埔鎮Xinpu Township|306關西鎮Guanxi Township|307芎林鄉Qionglin Township|308寶山鄉Baoshan Township|310竹東鎮Zhudong Township|311五峰鄉Wufeng Township|312橫山鄉Hengshan Township|313尖石鄉Jianshi Township|314北埔鄉Beipu Township|315峨眉鄉Emei Township"],
+["苗栗縣","Miaoli County","350竹南鎮Zhunan Township|351頭份市Toufen City|352三灣鄉Sanwan Township|353南庄鄉Nanzhuang Township|354獅潭鄉Shitan Township|356後龍鎮Houlong Township|357通霄鎮Tongxiao Township|358苑裡鎮Yuanli Township|360苗栗市Miaoli City|361造橋鄉Zaoqiao Township|362頭屋鄉Touwu Township|363公館鄉Gongguan Township|364大湖鄉Dahu Township|365泰安鄉Tai’an Township|366銅鑼鄉Tongluo Township|367三義鄉Sanyi Township|368西湖鄉Xihu Township|369卓蘭鎮Zhuolan Township"],
+["臺中市","Taichung City","400中區Central Dist.|401東區East Dist.|402南區South Dist.|403西區West Dist.|404北區North Dist.|406北屯區Beitun Dist.|407西屯區Xitun Dist.|408南屯區Nantun Dist.|411太平區Taiping Dist.|412大里區Dali Dist.|413霧峰區Wufeng Dist.|414烏日區Wuri Dist.|420豐原區Fengyuan Dist.|421后里區Houli Dist.|422石岡區Shigang Dist.|423東勢區Dongshi Dist.|424和平區Heping Dist.|426新社區Xinshe Dist.|427潭子區Tanzi Dist.|428大雅區Daya Dist.|429神岡區Shengang Dist.|432大肚區Dadu Dist.|433沙鹿區Shalu Dist.|434龍井區Longjing Dist.|435梧棲區Wuqi Dist.|436清水區Qingshui Dist.|437大甲區Dajia Dist.|438外埔區Waipu Dist.|439大安區Da’an Dist."],
+["彰化縣","Changhua County","500彰化市Changhua City|502芬園鄉Fenyuan Township|503花壇鄉Huatan Township|504秀水鄉Xiushui Township|505鹿港鎮Lukang Township|506福興鄉Fuxing Township|507線西鄉Xianxi Township|508和美鎮Hemei Township|509伸港鄉Shengang Township|510員林市Yuanlin City|511社頭鄉Shetou Township|512永靖鄉Yongjing Township|513埔心鄉Puxin Township|514溪湖鎮Xihu Township|515大村鄉Dacun Township|516埔鹽鄉Puyan Township|520田中鎮Tianzhong Township|521北斗鎮Beidou Township|522田尾鄉Tianwei Township|523埤頭鄉Pitou Township|524溪州鄉Xizhou Township|525竹塘鄉Zhutang Township|526二林鎮Erlin Township|527大城鄉Dacheng Township|528芳苑鄉Fangyuan Township|530二水鄉Ershui Township"],
+["南投縣","Nantou County","540南投市Nantou City|541中寮鄉Zhongliao Township|542草屯鎮Caotun Township|544國姓鄉Guoxing Township|545埔里鎮Puli Township|546仁愛鄉Ren’ai Township|551名間鄉Mingjian Township|552集集鎮Jiji Township|553水里鄉Shuili Township|555魚池鄉Yuchi Township|556信義鄉Xinyi Township|557竹山鎮Zhushan Township|558鹿谷鄉Lugu Township"],
+["雲林縣","Yunlin County","630斗南鎮Dounan Township|631大埤鄉Dapi Township|632虎尾鎮Huwei Township|633土庫鎮Tuku Township|634褒忠鄉Baozhong Township|635東勢鄉Dongshi Township|636臺西鄉Taixi Township|637崙背鄉Lunbei Township|638麥寮鄉Mailiao Township|640斗六市Douliu City|643林內鄉Linnei Township|646古坑鄉Gukeng Township|647莿桐鄉Citong Township|648西螺鎮Xiluo Township|649二崙鄉Erlun Township|651北港鎮Beigang Township|652水林鄉Shuilin Township|653口湖鄉Kouhu Township|654四湖鄉Sihu Township|655元長鄉Yuanchang Township"],
+["嘉義市","Chiayi City","600東區East Dist.|600西區West Dist."],
+["嘉義縣","Chiayi County","602番路鄉Fanlu Township|603梅山鄉Meishan Township|604竹崎鄉Zhuqi Township|605阿里山鄉Alishan Township|606中埔鄉Zhongpu Township|607大埔鄉Dapu Township|608水上鄉Shuishang Township|611鹿草鄉Lucao Township|612太保市Taibao City|613朴子市Puzi City|614東石鄉Dongshi Township|615六腳鄉Liujiao Township|616新港鄉Xingang Township|621民雄鄉Minxiong Township|622大林鎮Dalin Township|623溪口鄉Xikou Township|624義竹鄉Yizhu Township|625布袋鎮Budai Township"],
+["臺南市","Tainan City","700中西區West Central Dist.|701東區East Dist.|702南區South Dist.|704北區North Dist.|708安平區Anping Dist.|709安南區Annan Dist.|710永康區Yongkang Dist.|711歸仁區Guiren Dist.|712新化區Xinhua Dist.|713左鎮區Zuozhen Dist.|714玉井區Yujing Dist.|715楠西區Nanxi Dist.|716南化區Nanhua Dist.|717仁德區Rende Dist.|718關廟區Guanmiao Dist.|719龍崎區Longqi Dist.|720官田區Guantian Dist.|721麻豆區Madou Dist.|722佳里區Jiali Dist.|723西港區Xigang Dist.|724七股區Qigu Dist.|725將軍區Jiangjun Dist.|726學甲區Xuejia Dist.|727北門區Beimen Dist.|730新營區Xinying Dist.|731後壁區Houbi Dist.|732白河區Baihe Dist.|733東山區Dongshan Dist.|734六甲區Liujia Dist.|735下營區Xiaying Dist.|736柳營區Liuying Dist.|737鹽水區Yanshui Dist.|741善化區Shanhua Dist.|742大內區Danei Dist.|743山上區Shanshang Dist.|744新市區Xinshi Dist.|745安定區Anding Dist."],
+["高雄市","Kaohsiung City","800新興區Xinxing Dist.|801前金區Qianjin Dist.|802苓雅區Lingya Dist.|803鹽埕區Yancheng Dist.|804鼓山區Gushan Dist.|805旗津區Qijin Dist.|806前鎮區Qianzhen Dist.|807三民區Sanmin Dist.|811楠梓區Nanzi Dist.|812小港區Xiaogang Dist.|813左營區Zuoying Dist.|814仁武區Renwu Dist.|815大社區Dashe Dist.|817東沙群島Dongsha Islands|819南沙群島Nansha Islands|820岡山區Gangshan Dist.|821路竹區Luzhu Dist.|822阿蓮區Alian Dist.|823田寮區Tianliao Dist.|824燕巢區Yanchao Dist.|825橋頭區Qiaotou Dist.|826梓官區Ziguan Dist.|827彌陀區Mituo Dist.|828永安區Yong’an Dist.|829湖內區Hunei Dist.|830鳳山區Fengshan Dist.|831大寮區Daliao Dist.|832林園區Linyuan Dist.|833鳥松區Niaosong Dist.|840大樹區Dashu Dist.|842旗山區Qishan Dist.|843美濃區Meinong Dist.|844六龜區Liugui Dist.|845內門區Neimen Dist.|846杉林區Shanlin Dist.|847甲仙區Jiaxian Dist.|848桃源區Taoyuan Dist.|849那瑪夏區Namaxia Dist.|851茂林區Maolin Dist.|852茄萣區Qieding Dist."],
+["屏東縣","Pingtung County","900屏東市Pingtung City|901三地門鄉Sandimen Township|902霧臺鄉Wutai Township|903瑪家鄉Majia Township|904九如鄉Jiuru Township|905里港鄉Ligang Township|906高樹鄉Gaoshu Township|907鹽埔鄉Yanpu Township|908長治鄉Changzhi Township|909麟洛鄉Linluo Township|911竹田鄉Zhutian Township|912內埔鄉Neipu Township|913萬丹鄉Wandan Township|920潮州鎮Chaozhou Township|921泰武鄉Taiwu Township|922來義鄉Laiyi Township|923萬巒鄉Wanluan Township|924崁頂鄉Kanding Township|925新埤鄉Xinpi Township|926南州鄉Nanzhou Township|927林邊鄉Linbian Township|928東港鎮Donggang Township|929琉球鄉Liuqiu Township|931佳冬鄉Jiadong Township|932新園鄉Xinyuan Township|940枋寮鄉Fangliao Township|941枋山鄉Fangshan Township|942春日鄉Chunri Township|943獅子鄉Shizi Township|944車城鄉Checheng Township|945牡丹鄉Mudan Township|946恆春鎮Hengchun Township|947滿州鄉Manzhou Township"],
+["宜蘭縣","Yilan County","260宜蘭市Yilan City|261頭城鎮Toucheng Township|262礁溪鄉Jiaoxi Township|263壯圍鄉Zhuangwei Township|264員山鄉Yuanshan Township|265羅東鎮Luodong Township|266三星鄉Sanxing Township|267大同鄉Datong Township|268五結鄉Wujie Township|269冬山鄉Dongshan Township|270蘇澳鎮Su’ao Township|272南澳鄉Nan’ao Township|290釣魚臺Diaoyutai"],
+["花蓮縣","Hualien County","970花蓮市Hualien City|971新城鄉Xincheng Township|972秀林鄉Xiulin Township|973吉安鄉Ji’an Township|974壽豐鄉Shoufeng Township|975鳳林鎮Fenglin Township|976光復鄉Guangfu Township|977豐濱鄉Fengbin Township|978瑞穗鄉Ruisui Township|979萬榮鄉Wanrong Township|981玉里鎮Yuli Township|982卓溪鄉Zhuoxi Township|983富里鄉Fuli Township"],
+["臺東縣","Taitung County","950臺東市Taitung City|951綠島鄉Ludao Township|952蘭嶼鄉Lanyu Township|953延平鄉Yanping Township|954卑南鄉Beinan Township|955鹿野鄉Luye Township|956關山鎮Guanshan Township|957海端鄉Haiduan Township|958池上鄉Chishang Township|959東河鄉Donghe Township|961成功鎮Chenggong Township|962長濱鄉Changbin Township|963太麻里鄉Taimali Township|964金峰鄉Jinfeng Township|965大武鄉Dawu Township|966達仁鄉Daren Township"],
+["澎湖縣","Penghu County","880馬公市Magong City|881西嶼鄉Xiyu Township|882望安鄉Wang’an Township|883七美鄉Qimei Township|884白沙鄉Baisha Township|885湖西鄉Huxi Township"],
+["金門縣","Kinmen County","890金沙鎮Jinsha Township|891金湖鎮Jinhu Township|892金寧鄉Jinning Township|893金城鎮Jincheng Township|894烈嶼鄉Lieyu Township|896烏坵鄉Wuqiu Township"],
+["連江縣","Lienchiang County","209南竿鄉Nangan Township|210北竿鄉Beigan Township|211莒光鄉Juguang Township|212東引鄉Dongyin Township"]];
+const B={};               // city -> {en, areas: {name:{zip,en}}}
+for(const [c,en,s] of CITY){B[c]={en,areas:{}};for(const it of s.split('|')){const m=it.match(/^(\d{3})([\u3400-\u9fff]+)(.+)$/);B[c].areas[m[2]]={zip:m[1],en:m[3]}}}
+
+/* ---------- 正規化 ---------- */
+const CN={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+const cn2n=s=>{let t=0,cur=0,any=false;for(const ch of s){if(ch in CN){cur=CN[ch];any=true}else if(ch==='十'){t+=(cur||1)*10;cur=0;any=true}else if(ch==='百'){t+=(cur||1)*100;cur=0;any=true}}return any?t+cur:NaN};
+const half=s=>String(s??'').replace(/[\uFF01-\uFF5E]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/\u3000/g,' ');
+const norm=s=>half(s).replace(/\s+/g,'').replace(/台/g,'臺').replace(/[零〇一二兩三四五六七八九十百]+(?=[段巷弄號樓鄰室])/g,m=>{const n=cn2n(m);return isNaN(n)?m:String(n)});
+const normAddr=s=>norm(s).replace(/^(臺灣|中華民國)/,'').replace(/^\d{3,6}/,'')
+  .replace(/地下(\d+)樓/g,'B$1樓').replace(/B(\d+)F/gi,'B$1樓').replace(/(\d+)F/gi,'$1樓').replace(/號B(\d+)$/i,'號B$1樓')
+  .replace(/(\d+)[-－–](\d+)號/g,'$1之$2號').replace(/號(\d+)[-－–](\d+)樓?$/,'號$1樓之$2');
+
+/* ---------- 投遞範圍解析 ---------- */
+const FLAGS=['及以上附號','含附號以下','含附號全','含附號','附號全','以上','以下'];
+const parts=s=>{const out=[];const re=/(\d+)(?:之(\d+))?(巷|弄|號|樓|鄰|段)/g;let m;while(m=re.exec(s))out.push({u:m[3],v:+m[1],s:m[2]?+m[2]:0});return out};
+function parseScope(raw){
+  let t=norm(raw);const r={raw:String(raw??'').trim(),par:null,all:false,start:[],end:null,mode:'eq',flag:''};
+  if(/^[單雙連]/.test(t)){r.par=t[0]==='連'?null:t[0];t=t.slice(1)}
+  if(t===''||t==='全'){r.all=true;return r}
+  for(const f of FLAGS)if(t.endsWith(f)){r.flag=f;t=t.slice(0,-f.length);break}
+  if(t.endsWith('全')){r.mode='in';t=t.slice(0,-1)}
+  const [a,b]=t.split('至');r.start=parts(a);
+  if(b!==undefined){const e=parts(b);r.end=r.start.slice(0,Math.max(0,r.start.length-e.length)).concat(e);r.mode='range'}
+  else if(r.mode!=='in'){r.mode={以上:'ge',以下:'le',及以上附號:'ge',含附號以下:'lesub',含附號:'eqsub',含附號全:'eqsub',附號全:'subonly'}[r.flag]||'eq'}
+  if(!r.start.length&&!r.all){r.bad=true}
+  return r}
+const cmp=(a,b)=>a[0]-b[0]||a[1]-b[1];
+function posOf(a,u,pre){
+  const hasL=pre.some(p=>p.u==='巷'),hasA=pre.some(p=>p.u==='弄');
+  if(u==='巷')return a.lane!=null?[a.lane,0]:a.no!=null?[a.no,a.sub||0]:null;
+  if(u==='弄')return a.alley!=null?[a.alley,0]:a.no!=null?[a.no,a.sub||0]:null;
+  if(u==='號'){if(!hasL&&a.lane!=null)return[a.lane,0];if(hasL&&!hasA&&a.alley!=null)return[a.alley,0];return a.no!=null?[a.no,a.sub||0]:null}
+  if(u==='樓')return a.floor!=null?[a.floor,0]:null;
+  if(u==='鄰')return a.nbr!=null?[a.nbr,0]:null;
+  return null}
+function preOk(a,pre){
+  for(let i=0;i<pre.length;i++){const p=pre[i],before=pre.slice(0,i);
+    if(p.u==='巷'){if(a.lane!==p.v)return false}
+    else if(p.u==='弄'){if(a.alley!==p.v)return false}
+    else if(p.u==='號'){if(!before.some(x=>x.u==='巷')&&a.lane!=null)return false;if(before.some(x=>x.u==='巷')&&!before.some(x=>x.u==='弄')&&a.alley!=null)return false;if(a.no!==p.v||(a.sub||0)!==p.s)return false}
+    else if(p.u==='樓'){if(a.floor!==p.v)return false}
+    else if(p.u==='鄰'){if(a.nbr!==p.v)return false}}
+  return true}
+const parOk=(par,v)=>!par||(par==='單'?v%2===1:v%2===0);
+function matchRule(r,a){
+  if(r.bad)return false;
+  if(r.all){if(!r.par)return true;const p=a.lane??a.no;return p!=null&&parOk(r.par,p)}
+  if(r.mode==='in'){if(!preOk(a,r.start))return false;if(r.par){const p=posOf(a,r.start.at(-1).u,r.start.slice(0,-1));return !!p&&parOk(r.par,p[0])}return true}
+  const pre=r.start.slice(0,-1),last=r.start.at(-1);
+  if(!preOk(a,pre))return false;
+  const v=posOf(a,last.u,pre);if(!v)return false;
+  if(!parOk(r.par,v[0]))return false;
+  const s=[last.v,last.s];
+  switch(r.mode){
+    case 'eq':return cmp(v,s)===0;
+    case 'eqsub':return v[0]===last.v;
+    case 'subonly':return v[0]===last.v&&v[1]>0;
+    case 'ge':return r.flag==='及以上附號'?v[0]>=last.v:cmp(v,s)>=0;
+    case 'le':return cmp(v,s)<=0;
+    case 'lesub':return v[0]<=last.v;
+    case 'range':{const e=r.end.at(-1);if(cmp(v,s)<0)return false;return r.flag==='含附號'?v[0]<=e.v:cmp(v,[e.v,e.s])<=0}}
+  return false}
+const SC={eq:6,subonly:6,eqsub:5,range:3,ge:2,le:2,lesub:2,in:1};
+const score=r=>r.all?(r.par?1:0):(r.start.length-1)*10+(r.mode==='in'?10:SC[r.mode]||0)+(r.par?1:0);
+
+/* ---------- 資料庫 ---------- */
+const D={z6:new Map(),z5:new Map(),dict:new Map(),sets:[]};
+const key=(c,a)=>norm(c)+'|'+norm(a);
+function rebuild(){
+  D.z6=new Map();D.z5=new Map();D.dict=new Map();
+  for(const s of D.sets){
+    if(s.kind==='dict'){for(const [zh,en] of s.rows)D.dict.set(norm(zh),String(en).trim());continue}
+    const M=D[s.kind];
+    for(const [zip,city,area,road,scope] of s.rows){
+      const k=key(city,area);if(!M.has(k))M.set(k,new Map());const R=M.get(k);const rn=norm(road);
+      if(!R.has(rn))R.set(rn,{name:String(road).trim(),rules:[]});R.get(rn).rules.push({zip:String(zip).trim(),r:parseScope(scope)})}}
+  for(const M of[D.z6,D.z5])for(const k of M.keys()){const [c,a]=k.split('|');if(!B[c])B[c]={en:'',areas:{}};if(!B[c].areas[a])B[c].areas[a]={zip:'',en:''}}}
+
+/* ---------- 地址解析 ---------- */
+const cities=()=>Object.keys(B).sort((a,b)=>b.length-a.length);
+function parseAddr(input){
+  let t=normAddr(input);const a={raw:input};
+  for(const c of cities())if(t.startsWith(c)){a.city=c;t=t.slice(c.length);break}
+  if(!a.city){for(const c of cities()){const s=c.slice(0,-1);if(t.startsWith(s)){a.city=c;t=t.slice(s.length);break}}}
+  if(a.city){const ar=Object.keys(B[a.city].areas).sort((x,y)=>y.length-x.length);
+    for(const n of ar)if(t.startsWith(n)){a.area=n;t=t.slice(n.length);break}
+    if(!a.area)for(const n of ar){const s=n.slice(0,-1);if(s.length>=2&&t.startsWith(s)){a.area=n;t=t.slice(s.length);break}}}
+  const roads=a.city&&a.area?[...(D.z6.get(key(a.city,a.area))?.keys()||[]),...(D.z5.get(key(a.city,a.area))?.keys()||[])]:[];
+  const findRoad=s=>{let best='';for(const r of roads)if(r.length>best.length&&s.startsWith(r))best=r;return best};
+  let rd=findRoad(t);
+  if(!rd){const vm=t.match(/^([\u3400-\u9fff]{1,5}?[村里])(?=\d+鄰|[\u3400-\u9fff]+?(?:路|街|大道|巷)|\d)/);
+    if(vm&&!/[路街道]$/.test(vm[1])){a.vil=vm[1];t=t.slice(vm[1].length)}
+    const nm=t.match(/^(\d+)鄰/);if(nm){a.nbr=+nm[1];t=t.slice(nm[0].length)}
+    rd=findRoad(t)}
+  if(rd){a.road=rd;a.indexed=true;t=t.slice(rd.length)}
+  else{const m=t.match(/^([\u3400-\u9fff\d]*?(?:大道|路|街|道|[\u3400-\u9fff]巷))(\d+段)?/);
+    if(m&&m[1]){a.road=m[1]+(m[2]||'');t=t.slice(m[0].length)}
+    else{const m2=t.match(/^([\u3400-\u9fff]{2,}?)(?=\d+[巷弄號])/);if(m2){a.road=m2[1];t=t.slice(m2[1].length)}}}
+  const g=(re)=>{const m=t.match(re);if(m){t=t.replace(m[0],'');return m}return null};
+  let m;
+  if(m=g(/(\d+)巷/))a.lane=+m[1];
+  if(m=g(/(\d+)弄/))a.alley=+m[1];
+  if(m=g(/(\d+)(?:之(\d+))?號/)){a.no=+m[1];if(m[2])a.sub=+m[2]}
+  if(m=g(/(B?)(\d+)樓(?:之(\d+))?/i)){a.floor=m[1]?-m[2]:+m[2];if(m[3])a.fsub=+m[3]}
+  if(m=g(/^之(\d+)/))a.fsub=+m[1];
+  if(m=g(/(\d+)室/))a.room=+m[1];
+  a.rest=t;return a}
+function lookup(a){
+  const out={};if(!a.city||!a.area||!a.road)return out;
+  for(const k of['z6','z5']){const R=D[k].get(key(a.city,a.area));const e=R?.get(a.road);if(!e)continue;
+    let best=null;for(const x of e.rules)if(matchRule(x.r,a)){const sc=score(x.r);if(!best||sc>best.sc)best={...x,sc}}
+    out[k]={entry:e,best}}
+  return out}
+
+/* ---------- 英譯 ---------- */
+const AP='’';
+function py(zh){
+  if(!self.pinyinPro)return null;
+  const arr=pinyinPro.pinyin(zh,{toneType:'none',type:'array'}).map(s=>s.replace(/ü|v/g,'yu'));
+  return arr.map((s,i)=>(i&&/^[aeo]/.test(s)?AP:'')+s).join('').replace(/^./,c=>c.toUpperCase())}
+const ORD=n=>n+(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'})[n%10]||'th');
+function roadEn(road){
+  const d=D.dict;const n=norm(road);if(d.has(n))return{en:d.get(n),src:'dict'};
+  const sm=n.match(/^(.*?)(\d+)段$/);const base=sm?sm[1]:n,sec=sm?`Sec. ${sm[2]}, `:'';
+  if(d.has(base))return{en:sec+d.get(base),src:'dict'};
+  const m=base.match(/^(.+?)([東西南北])?([一二三四五六七八九十]+)?(大道|路|街|道|巷)$/);
+  if(m){const core=py(m[1]);if(!core)return{en:road,src:'none'};
+    const dir=m[2]?({東:'E.',西:'W.',南:'S.',北:'N.'})[m[2]]+' ':'';const o=m[3]?ORD(cn2n(m[3]))+' ':'';
+    return{en:`${sec}${core} ${dir}${o}${({大道:'Blvd.',路:'Rd.',街:'St.',道:'Rd.',巷:'Ln.'})[m[4]]}`,src:'py'}}
+  const p=py(base);return{en:sec+(p||road),src:p?'py':'none'}}
+function placeEn(zh,fallback,suffix){const n=norm(zh);if(D.dict.has(n))return{en:D.dict.get(n),src:'dict'};if(fallback)return{en:fallback,src:'b'};const p=py(n.replace(/[村里]$/,''));return{en:p?p+suffix:zh,src:'py'}}
+function english(a,zip){
+  const seg=[];let guess=false;
+  if(a.room!=null)seg.push(`Rm. ${a.room}`);
+  if(a.floor!=null)seg.push((a.floor<0?`B${-a.floor}`:`${a.floor}F.`)+(a.fsub?`-${a.fsub}`:''));
+  if(a.no!=null)seg.push(`No. ${a.no}`+(a.sub?`-${a.sub}`:''));
+  if(a.alley!=null)seg.push(`Aly. ${a.alley}`);
+  if(a.lane!=null)seg.push(`Ln. ${a.lane}`);
+  if(a.road){const r=roadEn(a.road);if(r.src!=='dict')guess=true;seg.push(r.en)}
+  if(a.vil){const v=placeEn(a.vil,'',' Vil.');if(v.src==='py')guess=true;seg.push(v.en)}
+  if(a.nbr!=null)seg.push(`Neighborhood ${a.nbr}`);
+  if(a.area){const b=B[a.city]?.areas[a.area];const v=placeEn(a.area,b?.en,'');if(v.src==='py')guess=true;seg.push(v.en)}
+  if(a.city){const v=placeEn(a.city,B[a.city]?.en,'');seg.push(v.en+(zip?' '+zip:''))}
+  seg.push('Taiwan (R.O.C.)');
+  return{text:seg.join(', '),guess}}
+
+/* ---------- 介面 ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+let lastEn='';
+function run(input){
+  const a=parseAddr(input);const L=lookup(a);
+  const z3=a.city&&a.area?B[a.city].areas[a.area]?.zip||'':'';
+  const z6=L.z6?.best?.zip||'',z5=L.z5?.best?.zip||'';
+  const zip=z6||z5||z3;
+  $('boxes').innerHTML=[0,1,2,3,4,5].map(i=>(i===3?'<i></i>':'')+`<span class="${zip[i]?'':'dim'}">${esc(zip[i]||'')}</span>`).join('');
+  const show=(id,v,on)=>{$(id).querySelector('b').textContent=v||'—';$(id).classList.toggle('on',!!on)};
+  show('c3',z3,z3&&!z5&&!z6);show('c5',z5,!!z5&&!z6);show('c6',z6,!!z6);
+  const zh=[a.city,a.area,a.vil,a.nbr!=null?a.nbr+'鄰':'',a.road,a.lane!=null?a.lane+'巷':'',a.alley!=null?a.alley+'弄':'',a.no!=null?a.no+(a.sub?'之'+a.sub:'')+'號':'',a.floor!=null?(a.floor<0?'B'+(-a.floor):a.floor)+'樓'+(a.fsub?'之'+a.fsub:''):'',a.room!=null?a.room+'室':''].filter(Boolean).join('');
+  $('o-addr').textContent=zh||'—';
+  const e=english(a,zip);lastEn=e.text;$('o-en').textContent=e.text;$('o-en1').textContent=e.text;
+  $('o-enn').innerHTML=e.guess?'<span class="tag w">推測</span> 部分名稱以漢語拼音推測，正式英譯以中華郵政中英對照為準，載入對照檔後會自動更新。':(D.dict.size?'英譯依已載入的中英對照檔。':'縣市、鄉鎮名稱依內建對照。');
+  const P=[['縣市',a.city],['鄉鎮市區',a.area],['村里',a.vil],['鄰',a.nbr],['路街段',a.road?a.road+(a.indexed?' <span class="tag">在郵遞區號檔中</span>':''):''],['巷',a.lane],['弄',a.alley],['號',a.no!=null?a.no+(a.sub?'之'+a.sub:''):''],['樓',a.floor!=null?(a.floor<0?'地下'+(-a.floor):a.floor)+(a.fsub?'之'+a.fsub:''):''],['室',a.room],['未辨識',a.rest]];
+  $('o-parts').innerHTML=P.filter(x=>x[1]!=null&&x[1]!=='').map(([k,v])=>`<dt>${k}</dt><dd>${k==='路街段'?v.replace(/^[^<]+/,m=>esc(m)):esc(v)}</dd>`).join('');
+  const msg=[];
+  if(!a.city)msg.push('找不到縣市，請以縣市開頭，例如「臺北市」。');
+  else if(!a.area)msg.push('找不到鄉鎮市區。');
+  if(!D.z6.size&&!D.z5.size)msg.push('尚未載入 3+2／3+3 郵遞區號檔，目前只顯示 3 碼。<a href="#data">到下方載入</a>');
+  else if(a.area&&!L.z6&&!L.z5)msg.push(a.road?`郵遞區號檔中找不到「${esc(a.road)}」，請確認路名或段別寫法。`:'請輸入路街名稱。');
+  else{if(L.z6&&!L.z6.best)msg.push('3+3：此路段有多個投遞範圍，請補上巷、弄、號、樓等細節。');
+    if(L.z5&&!L.z5.best)msg.push('3+2：無符合的投遞範圍，請補上門牌細節。');
+    const br=(L.z6||L.z5)?.best;if(br)msg.push(`符合投遞範圍：「${esc(br.r.raw)}」`)}
+  $('o-msg').innerHTML=msg.join('<br>');
+  // 投遞範圍表
+  const rows=new Map();
+  for(const k of['z6','z5'])for(const x of L[k]?.entry.rules||[]){const id=norm(x.r.raw);if(!rows.has(id))rows.set(id,{raw:x.r.raw});rows.get(id)[k]=x.zip;if(L[k].best===x||L[k].best?.r===x.r)rows.get(id).hit=true}
+  const list=[...rows.values()];
+  $('rh').textContent=list.length?`此路段的投遞範圍（${list.length} 筆）`:'此路段的投遞範圍';
+  $('rt').tBodies[0].innerHTML=list.length?list.map(r=>`<tr class="${r.hit?'hit':''}"><td>${esc(r.raw)}</td><td>${esc(r.z6||'')}</td><td>${esc(r.z5||'')}</td></tr>`).join(''):`<tr><td colspan="3" class="note">${D.z6.size||D.z5.size?'輸入可辨識的路名後列出。':'載入郵遞區號檔後，這裡會列出整條路的投遞範圍與區號。'}</td></tr>`;
+  window.__rows=list;
+  return{a,z3,z5,z6,en:e.text}}
+addEventListener('claude:export',e=>e.detail.setRows('#rt',(window.__rows||[]).map(r=>({投遞範圍:r.raw,'3+3':r.z6||'','3+2':r.z5||''}))));
+
+/* 分頁 */
+const tab=b=>{$('tab-a').setAttribute('aria-selected',!b);$('tab-b').setAttribute('aria-selected',b);$('fa').classList.toggle('hid',b);$('fb').classList.toggle('hid',!b);try{localStorage.setItem('zt-tab',b?'b':'a')}catch(e){}};
+$('tab-a').onclick=()=>tab(false);$('tab-b').onclick=()=>{tab(true);fillRoads()};
+$('fa').addEventListener('submit',e=>{e.preventDefault();run($('qa').value)});
+/* 逐層選擇 */
+function fillCity(){const s=$('b-city'),cur=s.value;s.innerHTML=Object.keys(B).map(c=>`<option>${esc(c)}</option>`).join('');if(cur&&B[cur])s.value=cur;fillArea()}
+function fillArea(){const s=$('b-area'),cur=s.value,c=$('b-city').value;s.innerHTML=Object.entries(B[c]?.areas||{}).sort((x,y)=>(x[1].zip||'999').localeCompare(y[1].zip||'999')).map(([n,v])=>`<option value="${esc(n)}">${esc(v.zip?v.zip+' ':'')}${esc(n)}</option>`).join('');if(cur&&B[c]?.areas[cur])s.value=cur;fillRoads()}
+function fillRoads(){const k=key($('b-city').value,$('b-area').value);const names=new Set([...(D.z6.get(k)?.values()||[]),...(D.z5.get(k)?.values()||[])].map(e=>e.name));$('roads').innerHTML=[...names].sort().map(n=>`<option value="${esc(n)}">`).join('');$('b-road').placeholder=names.size?`共 ${names.size} 條路街，可輸入關鍵字`:'例：市府路、基隆路4段'}
+$('b-city').onchange=fillArea;$('b-area').onchange=fillRoads;
+$('fb').addEventListener('submit',e=>{e.preventDefault();const v=id=>$(id).value.trim();
+  const fl=v('b-fl').toUpperCase();const flS=fl?(fl.startsWith('B')?fl+'樓':fl.replace(/樓$/,'')+'樓')+(v('b-fls')?'之'+v('b-fls'):''):'';
+  const s=v('b-city')+v('b-area')+v('b-vil')+v('b-road')+(v('b-lane')?v('b-lane')+'巷':'')+(v('b-aly')?v('b-aly')+'弄':'')+(v('b-no')?v('b-no')+(v('b-sub')?'之'+v('b-sub'):'')+'號':'')+flS;
+  run(s)});
+$('cp').onclick=async()=>{try{await navigator.clipboard.writeText(lastEn);$('cpm').textContent='已複製'}catch(e){$('cpm').textContent='無法存取剪貼簿，請手動選取上方文字'}setTimeout(()=>$('cpm').textContent='',2500)};
+
+/* ---------- 檔案讀取 ---------- */
+function decode(buf){try{return new TextDecoder('utf-8',{fatal:true}).decode(buf).replace(/^\uFEFF/,'')}catch(e){return new TextDecoder('big5').decode(buf)}}
+function csv(text){const rows=[];let row=[],f='',q=false;const d=/\t/.test(text.slice(0,500))&&!/,/.test(text.slice(0,500).split('\n')[0])?'\t':',';
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===d){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x!==''))rows.push(row);row=[]}
+    else f+=c}
+  row.push(f);if(row.some(x=>x!==''))rows.push(row);return rows}
+function xml(text){const doc=new DOMParser().parseFromString(text,'application/xml');const cnt=new Map();
+  for(const el of doc.getElementsByTagName('*')){const ch=[...el.children];if(ch.length>=2&&ch.every(c=>!c.children.length))cnt.set(el.tagName,(cnt.get(el.tagName)||0)+1)}
+  const tag=[...cnt].sort((a,b)=>b[1]-a[1])[0]?.[0];if(!tag)return[];const els=[...doc.getElementsByTagName(tag)];
+  const head=[...els[0].children].map(c=>c.tagName);return[head,...els.map(e=>head.map(h=>e.getElementsByTagName(h)[0]?.textContent??''))]}
+let xlsxP=null;const loadX=()=>xlsxP||(xlsxP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(new Error('無法載入 Excel 讀取元件'));document.head.append(s)}));
+async function tables(file){const name=file.name.toLowerCase();const buf=await file.arrayBuffer();
+  if(/\.xlsx?$/.test(name)){await loadX();const wb=XLSX.read(buf,{type:'array'});return wb.SheetNames.map(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''}))}
+  const text=decode(buf);
+  if(/\.xml$/.test(name)||/^\s*<\?xml|^\s*</.test(text))return[xml(text)];
+  if(/\.json$/.test(name)||/^\s*[\[{]/.test(text)){let j=JSON.parse(text);if(!Array.isArray(j))j=Object.values(j).find(Array.isArray)||[];if(j.length&&!Array.isArray(j[0])){const h=Object.keys(j[0]);return[[h,...j.map(o=>h.map(k=>o[k]??''))]]}return[j]}
+  return[csv(text)]}
+const HK={zip:/郵遞區號|郵遞|zip|zipcode|postcode/i,city:/縣市|city|county/i,area:/鄉鎮|市區|行政區|area|dist|town/i,road:/路名|路街|街路|road|street/i,scope:/投遞範圍|範圍|scope|range/i};
+const isCJK=s=>/[\u3400-\u9fff]/.test(s),isLat=s=>/^[\x20-\x7e’‘\u2019]+$/.test(s)&&/[A-Za-z]/.test(s);
+function classify(t){
+  t=t.filter(r=>r&&r.some(x=>String(x).trim()!==''));if(t.length<2)return null;
+  const h=t[0].map(x=>String(x).trim());const idx={};
+  for(const [k,re] of Object.entries(HK))idx[k]=h.findIndex((x,i)=>re.test(x)&&!Object.values(idx).includes(i));
+  let body=t.slice(1);
+  if([idx.zip,idx.road,idx.scope].some(i=>i<0)){ // 內容判斷
+    const s=t.slice(0,60),n=h.length;const frac=(i,f)=>s.filter(r=>f(String(r[i]??'').trim())).length/s.length;
+    const z=[...Array(n).keys()].find(i=>frac(i,v=>/^\d{5,6}$/.test(v))>.6);
+    const sc=[...Array(n).keys()].find(i=>frac(i,v=>/號|全|以上|以下/.test(v)&&v.length<30)>.6);
+    const ci=[...Array(n).keys()].find(i=>frac(i,v=>/^[\u3400-\u9fff]{2}[市縣]$/.test(norm(v)))>.6);
+    if(z!=null&&sc!=null&&ci!=null){idx.zip=z;idx.scope=sc;idx.city=ci;idx.area=ci+1;idx.road=[...Array(n).keys()].find(i=>![z,sc,ci,ci+1].includes(i))??ci+2;
+      body=/^\d{5,6}$/.test(String(t[0][z]).trim())?t:t.slice(1)}}
+  if([idx.zip,idx.city,idx.area,idx.road,idx.scope].every(i=>i>=0)){
+    const rows=body.map(r=>[r[idx.zip],r[idx.city],r[idx.area],r[idx.road],r[idx.scope]].map(x=>String(x??'').trim())).filter(r=>/^\d{5,6}$/.test(r[0]));
+    if(!rows.length)return null;const L=rows.filter(r=>r[0].length===6).length>=rows.length/2?'z6':'z5';
+    return{kind:L,rows:rows.filter(r=>r[0].length===(L==='z6'?6:5))}}
+  // 中英對照：每個中文欄配右邊最近的英文欄
+  const s=t.slice(1,80),n=Math.max(...t.slice(0,80).map(r=>r.length));const kind=i=>{const v=s.map(r=>String(r[i]??'').trim()).filter(Boolean);if(!v.length)return'';const c=v.filter(isCJK).length/v.length,l=v.filter(isLat).length/v.length;return c>.7?'c':l>.7?'l':''};
+  const K=[...Array(n).keys()].map(kind);const pairs=[];
+  for(let i=0;i<n;i++)if(K[i]==='c'){const j=K.findIndex((k,x)=>x>i&&k==='l');if(j>0&&!K.slice(i+1,j).includes('c'))pairs.push([i,j])}
+  if(!pairs.length)return null;const rows=[];
+  for(const r of t)for(const [i,j] of pairs){const zh=String(r[i]??'').trim(),en=String(r[j]??'').trim();if(isCJK(zh)&&isLat(en))rows.push([zh,en])}
+  return rows.length?{kind:'dict',rows}:null}
+const KN={z6:'3+3 郵遞區號',z5:'3+2 郵遞區號',dict:'中英對照'};
+async function addFiles(fs){
+  const pg=$('prog'),bar=pg.firstElementChild;pg.classList.remove('hid');let done=0,msg=[];
+  for(const f of fs){$('lmsg').textContent=`讀取 ${f.name}（${(f.size/1048576).toFixed(1)} MB）…`;
+    try{const ts=await tables(f);let got=0;for(const t of ts){const c=classify(t);if(c){D.sets=D.sets.filter(s=>!(s.file===f.name&&s.kind===c.kind));D.sets.push({file:f.name,kind:c.kind,rows:c.rows});got+=c.rows.length;msg.push(`${f.name}：${KN[c.kind]} ${c.rows.length.toLocaleString()} 筆`)}}
+      if(!got)msg.push(`${f.name}：無法辨識欄位，請確認含郵遞區號／縣市／鄉鎮／路名／投遞範圍，或中英對照兩欄`)}
+    catch(e){msg.push(`${f.name}：讀取失敗（${e.message}）`)}
+    bar.style.width=(++done/fs.length*100)+'%'}
+  rebuild();await save();renderFiles();fillCity();$('lmsg').textContent=msg.join('；');setTimeout(()=>pg.classList.add('hid'),600);rerun()}
+function renderFiles(){$('files').innerHTML=D.sets.map((s,i)=>`<li><span><b>${KN[s.kind]}</b>　${esc(s.file)}　<span class="note">${s.rows.length.toLocaleString()} 筆</span></span><button class="btn" data-i="${i}" type="button">移除</button></li>`).join('')||'<li class="note">尚未載入任何檔案。</li>'}
+$('files').onclick=async e=>{const i=e.target.dataset?.i;if(i==null)return;D.sets.splice(+i,1);rebuild();await save();renderFiles();fillCity();rerun()};
+$('clr').onclick=async()=>{D.sets=[];rebuild();await save();renderFiles();fillCity();rerun();$('lmsg').textContent='已清除。'};
+const dr=$('drop');dr.onclick=()=>$('file').click();dr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}};
+$('file').onchange=e=>{if(e.target.files.length)addFiles([...e.target.files]);e.target.value=''};
+dr.ondragover=e=>{e.preventDefault();dr.classList.add('over')};dr.ondragleave=()=>dr.classList.remove('over');
+dr.ondrop=e=>{e.preventDefault();dr.classList.remove('over');if(e.dataTransfer.files.length)addFiles([...e.dataTransfer.files])};
+
+/* IndexedDB */
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('zipcode-tool',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function save(){try{const db=await idb();await new Promise((ok,no)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(D.sets,'sets');tx.oncomplete=ok;tx.onerror=()=>no(tx.error)})}catch(e){$('lmsg').textContent='（此瀏覽器無法保存資料，重新整理後需再載入一次）'}}
+async function load(){try{const db=await idb();D.sets=await new Promise(ok=>{const r=db.transaction('kv').objectStore('kv').get('sets');r.onsuccess=()=>ok(r.result||[]);r.onerror=()=>ok([])})}catch(e){D.sets=[]}}
+/* 隨頁面發布的資料檔（data/manifest.json，選用） */
+async function bundled(){try{const r=await fetch('data/manifest.json');if(!r.ok)return;const list=await r.json();const fs=[];for(const n of list){const b=await fetch('data/'+n);if(b.ok)fs.push(new File([await b.blob()],n))}
+  if(fs.length&&!D.sets.length)await addFiles(fs)}catch(e){}}
+
+const rerun=()=>{if(!$('fb').classList.contains('hid'))$('fb').requestSubmit();else run($('qa').value)};
+window.ZT={parseScope,matchRule,parseAddr,lookup,english,run,D,rebuild,classify,csv,norm};
+(async()=>{fillCity();renderFiles();run($('qa').value);
+  try{if(localStorage.getItem('zt-tab')==='b')tab(true)}catch(e){}
+  await load();rebuild();renderFiles();fillCity();rerun();await bundled()})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
